@@ -1026,9 +1026,9 @@ function renderFinance() {
   const cS = cOv !== null ? Math.round(cOv * 3600) : d.creatorSecs;
   const tS = pS + cS;
   const share = tS > 0 ? cS / tS : 0;
-  const alloc = pct / 100 * share;
+  const alloc = pct / 100; // creators-only pool (owner decision 2026-11-23): the whole percentage goes to creators
   const pool = net * alloc;
-  const rateHr = tS > 0 ? net * pct / 100 / (tS / 3600) : 0;
+  const rateHr = cS > 0 ? net * pct / 100 / (cS / 3600) : 0; // pool / creator hours only; matches the backend and close-month
 
   body.textContent = '';
   const banner = document.createElement('div');
@@ -1074,7 +1074,7 @@ function renderFinance() {
 
   body.appendChild(finHead('Rewards'));
   body.appendChild(finRow('Percentage used', pct + '%'));
-  body.appendChild(finRow('Effective allocation', (alloc * 100).toFixed(4) + '%', true));
+  body.appendChild(finRow('Share of net for creators', (alloc * 100).toFixed(4) + '%', true));
   body.appendChild(finRow('Creator rewards pool', finUgx(pool), true));
   body.appendChild(finRow('Rate per creator hour', 'UGX ' + rateHr.toFixed(4) + '/hr', true));
   if (cS <= 0) { const w = document.createElement('div'); w.textContent = 'No creator watch time, so no creator payouts.'; w.style.cssText = 'font-size:0.82rem;color:#ff8a8a;margin-top:0.3rem;'; body.appendChild(w); }
