@@ -617,6 +617,10 @@ input[type=text]::placeholder { color: var(--gray2); }
       <div id="studioFilters" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;"></div>
       <div id="studioNewEps"></div>
       <div id="studioNewArt"></div>
+      <div id="studioAutoRow" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.9rem 1rem;margin-bottom:1rem;background:#141414;border:1px solid #2a2a2a;border-radius:12px;">
+        <div><div style="font-weight:600;font-size:0.9rem;">Auto-publish creator uploads</div><div id="studioAutoSub" style="font-size:0.75rem;color:var(--gray);margin-top:2px;">Loading...</div></div>
+        <div id="studioAutoSw" onclick="studioAutoToggle()" style="flex:none;width:46px;height:26px;border-radius:13px;background:#333;position:relative;cursor:pointer;transition:background .2s;"><div id="studioAutoKnob" style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s;"></div></div>
+      </div>
       <div id="studioContent"><div style="text-align:center;padding:2rem;color:var(--gray);">Loading...</div></div>
     </div>
 
@@ -1172,7 +1176,7 @@ function switchTab(name) {
   if (name==='site') loadSitemapStatus();
   if (name==='previews') { try { RC.load(); } catch (e) { toast('Previews tab error: ' + e.message); } }
   if (name==='analytics') loadAnalytics();
-  if (name==='studio') loadStudio();
+  if (name==='studio') { loadStudio(); studioAutoLoad(); }
 }
 
 let currentShortType = 'series';
@@ -2156,6 +2160,36 @@ function studioRenderModes() {
 
 const STUDIO_KINDS = { movie: 'Movie', series: 'Series', trailer: 'Trailer', project: 'Project' };
 const STUDIO_DETAIL_LABELS = { genre: 'Genre', releaseStatus: 'Release status', releaseDate: 'Expected release', role: 'Role', synopsis: 'Synopsis', trailerLink: 'Trailer / preview', posterLink: 'Poster', portfolioLink: 'Portfolio', notes: 'Notes' };
+
+let studioAutoState = null;
+function studioAutoPaint() {
+  const on = studioAutoState === true;
+  const sw = document.getElementById('studioAutoSw'), kn = document.getElementById('studioAutoKnob'), sub = document.getElementById('studioAutoSub');
+  if (!sw) return;
+  sw.style.background = on ? 'var(--gold)' : '#333';
+  kn.style.left = on ? '23px' : '3px';
+  sub.textContent = studioAutoState === null ? 'Could not load' : (on ? 'On: uploads go live immediately. Delete or reject from the library at any time.' : 'Off: uploads wait for your approval.');
+}
+async function studioAutoLoad() {
+  try {
+    const res = await fetch(`${ADMIN_API}/studio/autopublish`, { headers: { 'X-Session-Token': sessionToken } });
+    const d = await res.json();
+    studioAutoState = res.ok ? !!d.on : null;
+  } catch (e) { studioAutoState = null; }
+  studioAutoPaint();
+}
+async function studioAutoToggle() {
+  if (studioAutoState === null) return studioAutoLoad();
+  const want = !studioAutoState;
+  try {
+    const res = await fetch(`${ADMIN_API}/studio/autopublish`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session-Token': sessionToken }, body: JSON.stringify({ on: want }) });
+    const d = await res.json();
+    if (!res.ok) { toast(d.error || 'Failed'); return; }
+    studioAutoState = !!d.on;
+    studioAutoPaint();
+    toast(studioAutoState ? 'Auto-publish ON' : 'Auto-publish OFF');
+  } catch (e) { toast('Failed'); }
+}
 
 async function loadStudioContent() {
   studioHideNewEps();
