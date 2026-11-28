@@ -168,7 +168,7 @@ input[type=text]::placeholder { color: var(--gray2); }
     <div class="tab" onclick="switchTab('previews')">🎞 Previews</div>
     <div class="tab" onclick="switchTab('analytics')">📊 Analytics</div>
     <div class="tab" onclick="switchTab('vjs')">🎤 VJs</div>
-    <div class="tab" onclick="switchTab('studio')">Studio</div>
+    <div class="tab" onclick="switchTab('studio')">Studio <span id="wdTabBadge" style="display:none;background:#e06666;color:#fff;font-size:0.65rem;font-weight:700;padding:0.1rem 0.4rem;border-radius:10px;margin-left:0.25rem;vertical-align:middle;"></span></div>
   </div>
   <div class="main">
 
@@ -2153,7 +2153,7 @@ async function loadStudio() {
 function studioSetMode(m) { studioMode = m; loadStudio(); }
 
 function studioRenderModes() {
-  document.getElementById('studioModes').innerHTML = [['apps', 'Applications'], ['content', 'Content'], ['campaigns', 'Campaigns'], ['withdrawals', 'Withdrawals'], ['library', 'Library']].map(m => {
+  document.getElementById('studioModes').innerHTML = [['apps', 'Applications'], ['content', 'Content'], ['campaigns', 'Campaigns'], ['withdrawals', 'Withdrawals' + (wdPending > 0 ? ' (' + wdPending + ')' : '')], ['library', 'Library']].map(m => {
     const on = studioMode === m[0];
     return `<button onclick="studioSetMode('${m[0]}')" style="padding:0.5rem 1rem;border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;border:1px solid ${on ? 'var(--gold)' : '#333'};background:${on ? 'var(--gold)' : 'transparent'};color:${on ? '#111' : 'var(--gray)'};">${m[1]}</button>`;
   }).join('');
@@ -2236,6 +2236,25 @@ async function loadStudioContent() {
 const STUDIO_OBJECTIVES = { free_viewing: 'Free viewing', release_promotion: 'Release promotion', project_awareness: 'Project awareness' };
 const STUDIO_AFTER = { subscription: 'Subscription access', paid: 'Paid viewing', undecided: 'Undecided' };
 
+let wdPending = 0;
+function wdBadge() {
+  const t = document.getElementById('wdTabBadge');
+  if (t) { t.textContent = wdPending > 0 ? String(wdPending) : ''; t.style.display = wdPending > 0 ? 'inline-block' : 'none'; }
+}
+async function wdPoll() {
+  try {
+    if (typeof sessionToken === 'undefined' || !sessionToken || document.hidden) return;
+    const res = await fetch(`${ADMIN_API}/studio/withdrawals-count`, { headers: { 'X-Session-Token': sessionToken } });
+    if (!res.ok) return;
+    const d = await res.json();
+    wdPending = Number(d.n) || 0;
+    wdBadge();
+    const m = document.getElementById('studioModes');
+    if (m && m.innerHTML && typeof studioRenderModes === 'function') studioRenderModes();
+  } catch (e) {}
+}
+setTimeout(wdPoll, 4000);
+setInterval(wdPoll, 120000);
 let wdFilter = 'in_review';
 const WD_LABELS = { in_review: 'In review', approved: 'Approved', paid: 'Paid', rejected: 'Rejected' };
 const WD_COLORS = { in_review: '#f0b429', approved: '#5fd28a', paid: '#5fd28a', rejected: '#e06666' };
@@ -2250,6 +2269,7 @@ async function wdReview(id, st) {
     const data = await res.json();
     if (!res.ok) { alert(data.error || 'Failed'); return; }
     loadStudioWithdrawals();
+    wdPoll();
   } catch (e) { alert('Connection problem'); }
 }
 async function loadStudioWithdrawals() {
