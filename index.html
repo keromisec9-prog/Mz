@@ -2257,7 +2257,8 @@ setTimeout(wdPoll, 4000);
 setInterval(wdPoll, 120000);
 let wdFilter = 'in_review';
 const WD_LABELS = { in_review: 'In review', approved: 'Approved', paid: 'Paid', rejected: 'Rejected' };
-const WD_COLORS = { in_review: '#f0b429', approved: '#5fd28a', paid: '#5fd28a', rejected: '#e06666' };
+const WD_BADGE = { approved: 'Approved \u00b7 awaiting payout', paid: 'Paid' };
+const WD_COLORS = { in_review: '#f0b429', approved: '#5aa9ff', paid: '#5fd28a', rejected: '#e06666' };
 function wdSetFilter(s) { wdFilter = s; loadStudioWithdrawals(); }
 async function wdReview(id, st) {
   const el = document.getElementById('wd-note-' + id);
@@ -2295,16 +2296,16 @@ async function loadStudioWithdrawals() {
       const open = a.status === 'in_review' || a.status === 'approved';
       const acts = a.status === 'in_review' ? btn('approved', 'Approve') + btn('paid', 'Mark paid') + btn('rejected', 'Reject') : (a.status === 'approved' ? btn('paid', 'Mark paid') + btn('rejected', 'Reject') : '');
       return `
-      <div style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:1rem;margin-bottom:1rem;">
+      <div style="background:#161616;border:1px solid #2a2a2a;border-left:4px solid ${col};border-radius:12px;padding:1rem;margin-bottom:1rem;">
         <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:flex-start;margin-bottom:0.6rem;">
-          <div><div style="font-weight:700;">UGX ${Number(a.amount).toLocaleString('en-US')}</div><div style="font-size:0.75rem;color:var(--gray);">${esc(who)}</div></div>
-          <span style="font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:12px;border:1px solid ${col};color:${col};white-space:nowrap;">${esc(WD_LABELS[a.status] || a.status)}</span>
+          <div><div style="font-weight:700;">UGX ${Number(a.amount).toLocaleString('en-US')}</div><div style="font-size:0.75rem;color:var(--gray);">${esc(who)}</div>${a.status === 'approved' ? '<div style="font-size:0.72rem;font-weight:600;color:' + col + ';margin-top:0.25rem;">Approved, payout not sent yet</div>' : ''}${a.status === 'paid' ? '<div style="font-size:0.72rem;font-weight:600;color:' + col + ';margin-top:0.25rem;">Money sent</div>' : ''}</div>
+          <span style="font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:12px;border:1px solid ${col};${a.status === 'paid' ? 'background:' + col + ';color:#0b0b0b;' : 'color:' + col + ';'}white-space:nowrap;">${a.status === 'paid' ? '\u2713 ' : ''}${esc(WD_BADGE[a.status] || WD_LABELS[a.status] || a.status)}</span>
         </div>
         ${studioRow('Account email', a.applicant && a.applicant.email)}
         ${studioRow('Send to', a.network + ' ' + a.phone)}
         ${studioRow('Requested', String(a.created || '').slice(0, 16))}
         ${studioRow('Note', a.note)}
-        ${open ? `<textarea id="wd-note-${a.id}" rows="2" placeholder="Note to the creator (required when rejecting)" style="width:100%;margin-top:0.8rem;"></textarea><div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.6rem;">${acts}</div>` : ''}
+        ${open ? `<textarea id="wd-note-${a.id}" rows="2" placeholder="${a.status === 'approved' ? 'Optional: add or update a note for the creator (e.g. when you will pay)' : 'Note to the creator (required when rejecting)'}" style="width:100%;margin-top:0.8rem;"></textarea><div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.6rem;">${acts}</div>` : ''}
       </div>`;
     }).join('');
   } catch (e) { box.innerHTML = '<div style="padding:1.5rem;color:#e06666;">Connection problem</div>'; }
