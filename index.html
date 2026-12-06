@@ -1011,6 +1011,18 @@ async function closeFinMonth(month, pct) {
     st.textContent = '✅ ' + month + ' closed. ' + r.credited + ' creator credit(s), total ' + finUgx(r.total);
   } catch (e) { st.textContent = '❌ ' + e.message; }
 }
+async function closeFinOverride(month, pct, blockers) {
+  const msg = 'OVERRIDE CLOSE for ' + month + '\n\nThese checks have NOT passed:\n- ' + blockers.join('\n- ') + '\n\nThe month will be closed using ' + pct + '% anyway. Creators are credited from the data shown here, which may be incomplete. This cannot be undone.\n\nType exactly:  CLOSE ' + month;
+  const typed = prompt(msg);
+  const st = document.getElementById('finStatus');
+  if (typed !== 'CLOSE ' + month) { st.textContent = 'Override cancelled'; return; }
+  st.textContent = 'Closing...';
+  try {
+    const r = await finCall('/admin/finance/close', 'POST', { month, override: true, confirm: typed });
+    await loadFinance();
+    st.textContent = '\u2705 ' + month + ' closed (override). ' + r.credited + ' creator credit(s), total ' + finUgx(r.total);
+  } catch (e) { st.textContent = '\u274c ' + e.message; }
+}
 function renderFinance() {
   const d = finData; if (!d) return;
   const body = document.getElementById('finBody');
@@ -1055,6 +1067,13 @@ function renderFinance() {
       btn.disabled = !d.payable || d.pct == null;
       btn.onclick = () => closeFinMonth(d.month, d.pct);
       box.appendChild(btn);
+      if (d.pct != null && d.blockers && d.blockers.length) {
+        const ob = document.createElement('button');
+        ob.textContent = 'Close anyway (override)';
+        ob.style.cssText = 'margin-left:0.5rem;background:#5a1d24;color:#fff;border:1px solid #a33;';
+        ob.onclick = () => closeFinOverride(d.month, d.pct, d.blockers);
+        box.appendChild(ob);
+      }
       const note = document.createElement('div');
       note.style.cssText = 'font-size:0.78rem;color:var(--gray);margin-top:0.3rem;';
       note.textContent = btn.disabled ? 'Available once every check passes and a percentage is saved.' : 'Fixes each creator\u2019s credit for this month.';
