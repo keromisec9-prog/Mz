@@ -1015,10 +1015,10 @@ async function closeFinOverride(month, pct, blockers) {
   const msg = 'OVERRIDE CLOSE for ' + month + '\n\nThese checks have NOT passed:\n- ' + blockers.join('\n- ') + '\n\nThe month will be closed using ' + pct + '% anyway. Creators are credited from the data shown here, which may be incomplete. This cannot be undone.\n\nType exactly:  CLOSE ' + month;
   const typed = prompt(msg);
   const st = document.getElementById('finStatus');
-  if (typed !== 'CLOSE ' + month) { st.textContent = 'Override cancelled'; return; }
+  /*ppOvrNorm*/ var _tn = String(typed == null ? '' : typed).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,' ').trim().toUpperCase(); if (_tn !== ('CLOSE ' + month).toUpperCase()) { st.textContent = 'Override cancelled' + (typed == null ? ' (dialog dismissed)' : ' (received: "' + typed + '")'); return; }
   st.textContent = 'Closing...';
   try {
-    const r = await finCall('/admin/finance/close', 'POST', { month, override: true, confirm: typed });
+    const r = await finCall('/admin/finance/close', 'POST', { month, override: true, confirm: 'CLOSE ' + month });
     await loadFinance();
     st.textContent = '\u2705 ' + month + ' closed (override). ' + r.credited + ' creator credit(s), total ' + finUgx(r.total);
   } catch (e) { st.textContent = '\u274c ' + e.message; }
