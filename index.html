@@ -1013,7 +1013,7 @@ async function closeFinMonth(month, pct) {
 }
 async function closeFinOverride(month, pct, blockers) {
   const msg = 'OVERRIDE CLOSE for ' + month + '\n\nThese checks have NOT passed:\n- ' + blockers.join('\n- ') + '\n\nThe month will be closed using ' + pct + '% anyway. Creators are credited from the data shown here, which may be incomplete. This cannot be undone.\n\nType exactly:  CLOSE ' + month;
-  const typed = prompt(msg);
+  const typed = await window.ppOvrAsk(msg);
   const st = document.getElementById('finStatus');
   /*ppOvrNorm*/ var _tn = String(typed == null ? '' : typed).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,' ').trim().toUpperCase(); if (_tn !== ('CLOSE ' + month).toUpperCase()) { st.textContent = 'Override cancelled' + (typed == null ? ' (dialog dismissed)' : ' (received: "' + typed + '")'); return; }
   st.textContent = 'Closing...';
@@ -5396,5 +5396,5 @@ function toast(msg, type='') {
 }
 function esc(str) { return String(str == null ? "" : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 </script>
-</body>
+<script id="ppOvrAsk">window.ppOvrAsk=function(msg){return new Promise(function(res){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px";var b=document.createElement("div");b.style.cssText="background:#1a1a1a;color:#fff;border:1px solid #444;border-radius:12px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto";var p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;font:inherit;margin:0 0 12px";p.textContent=msg;var i=document.createElement("input");i.type="text";i.autocapitalize="characters";i.autocomplete="off";i.style.cssText="width:100%;padding:10px;font-size:16px;box-sizing:border-box;background:#fff;color:#000;border-radius:6px";var r=document.createElement("div");r.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:12px";function done(v){o.remove();res(v)}var c=document.createElement("button");c.textContent="Cancel";c.onclick=function(){done(null)};var k=document.createElement("button");k.textContent="Confirm";k.onclick=function(){done(i.value)};r.appendChild(c);r.appendChild(k);b.appendChild(p);b.appendChild(i);b.appendChild(r);o.appendChild(b);document.body.appendChild(o);setTimeout(function(){i.focus()},50)})};</script></body>
 </html>
