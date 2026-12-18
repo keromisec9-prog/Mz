@@ -471,6 +471,10 @@ input[type=text]::placeholder { color: var(--gray2); }
         <div id="broadcastBanner" style="padding:0.8rem;border-radius:8px;margin-bottom:1rem;font-weight:bold;text-align:center;"></div>
         <label>Message text</label>
         <input type="text" id="broadcastText" placeholder="e.g. Scheduled maintenance tonight 11PM-1AM, streaming may be briefly unavailable"/>
+        <div id="bcTools" style="display:flex;gap:.5rem;margin:.6rem 0 0;">
+          <button type="button" onclick="bcPaste()" style="background:#222;color:#e5b93c;border:1px solid #e5b93c;border-radius:8px;padding:.55rem 1rem;font-size:.9rem;font-weight:600;cursor:pointer">Paste</button>
+          <button type="button" onclick="bcAddLink()" style="background:#222;color:#e5b93c;border:1px solid #e5b93c;border-radius:8px;padding:.55rem 1rem;font-size:.9rem;font-weight:600;cursor:pointer">Add link</button>
+        </div>
         <div style="margin-top:1rem;display:flex;gap:0.6rem;">
           <button class="btn btn-gold" onclick="saveBroadcastMessage()">Post Message</button>
           <button class="btn btn-red" id="clearBroadcastBtn" style="display:none;" onclick="clearBroadcastMessage()">Remove Message</button>
@@ -5396,5 +5400,36 @@ function toast(msg, type='') {
 }
 function esc(str) { return String(str == null ? "" : str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 </script>
-<script id="ppOvrAsk">window.ppOvrAsk=function(msg){return new Promise(function(res){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px";var b=document.createElement("div");b.style.cssText="background:#1a1a1a;color:#fff;border:1px solid #444;border-radius:12px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto";var p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;font:inherit;margin:0 0 12px";p.textContent=msg;var i=document.createElement("input");i.type="text";i.autocapitalize="characters";i.autocomplete="off";i.style.cssText="width:100%;padding:10px;font-size:16px;box-sizing:border-box;background:#fff;color:#000;border-radius:6px";var r=document.createElement("div");r.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:12px";function done(v){o.remove();res(v)}var c=document.createElement("button");c.textContent="Cancel";c.onclick=function(){done(null)};var k=document.createElement("button");k.textContent="Confirm";k.onclick=function(){done(i.value)};r.appendChild(c);r.appendChild(k);b.appendChild(p);b.appendChild(i);b.appendChild(r);o.appendChild(b);document.body.appendChild(o);setTimeout(function(){i.focus()},50)})};</script></body>
+<script id="ppOvrAsk">window.ppOvrAsk=function(msg){return new Promise(function(res){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px";var b=document.createElement("div");b.style.cssText="background:#1a1a1a;color:#fff;border:1px solid #444;border-radius:12px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto";var p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;font:inherit;margin:0 0 12px";p.textContent=msg;var i=document.createElement("input");i.type="text";i.autocapitalize="characters";i.autocomplete="off";i.style.cssText="width:100%;padding:10px;font-size:16px;box-sizing:border-box;background:#fff;color:#000;border-radius:6px";var r=document.createElement("div");r.style.cssText="display:flex;gap:10px;justify-content:flex-end;margin-top:12px";function done(v){o.remove();res(v)}var c=document.createElement("button");c.textContent="Cancel";c.onclick=function(){done(null)};var k=document.createElement("button");k.textContent="Confirm";k.onclick=function(){done(i.value)};r.appendChild(c);r.appendChild(k);b.appendChild(p);b.appendChild(i);b.appendChild(r);o.appendChild(b);document.body.appendChild(o);setTimeout(function(){i.focus()},50)})};</script><script id="bcToolsJs">
+function bcInsert(txt) {
+  var i = document.getElementById('broadcastText');
+  var a = i.selectionStart == null ? i.value.length : i.selectionStart, b = i.selectionEnd == null ? a : i.selectionEnd;
+  var pre = i.value.slice(0, a), post = i.value.slice(b);
+  if (pre && !/\s$/.test(pre)) txt = ' ' + txt;
+  if (post && !/^\s/.test(post)) txt += ' ';
+  i.value = pre + txt + post;
+  var p = (pre + txt).length;
+  i.focus(); try { i.setSelectionRange(p, p); } catch (e) {}
+  i.dispatchEvent(new Event('input', { bubbles: true }));
+}
+async function bcPaste() {
+  try { var t = await navigator.clipboard.readText(); if (t) bcInsert(t.trim()); else alert('Clipboard is empty'); }
+  catch (e) { alert('Browser blocked clipboard access. Allow it for this site, or long-press the field and tap Paste.'); }
+}
+function bcAddLink() {
+  var i = document.getElementById('broadcastText');
+  var picked = i.value.slice(i.selectionStart || 0, i.selectionEnd || 0).trim();
+  var u = prompt('Paste the link');
+  if (!u) return;
+  u = u.trim();
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+  try { var x = new URL(u); if (!/^https?:$/.test(x.protocol) || x.hostname.indexOf('.') < 0) throw 0; u = x.href; }
+  catch (e) { alert('That does not look like a valid link'); return; }
+  var label = picked || (prompt('Link text (leave empty to show the link itself)') || '').trim().replace(/[\[\]()]/g, '');
+  var out = label ? '[' + label + '](' + u + ')' : u;
+  if (picked) { var a = i.selectionStart, b = i.selectionEnd; i.value = i.value.slice(0, a) + i.value.slice(b); i.setSelectionRange(a, a); }
+  bcInsert(out);
+}
+</script>
+</body>
 </html>
